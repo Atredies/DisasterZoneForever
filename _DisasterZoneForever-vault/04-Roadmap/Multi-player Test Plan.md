@@ -5,20 +5,29 @@ updated: 2026-11-11
 
 # Multi-player Test Plan (0.2.0)
 
-First real test with guildmates. About an hour. Roles: **GM** (the guild's Guild Master),
-**Officer** (one tester with an officer rank), **Members** (one or two testers with a plain rank). If only two testers
-come, the GM plays the officer part too. Release: https://github.com/Atredies/DisasterZoneForever/releases/tag/v0.2.0
+> [!summary] In 30 seconds
+> **First real test with guildmates, about an hour.** Release: https://github.com/Atredies/DisasterZoneForever/releases/tag/v0.2.0
+> - Prepare (checklists), run the 12 session rows, report problems live, then the GM wraps up.
+
+| Role | Who |
+|---|---|
+| **GM** | the guild's Guild Master; plays the officer part too if only two testers come |
+| **Officer** | one tester with an officer rank |
+| **Members** | one or two testers with a plain rank |
+
+```mermaid
+flowchart LR
+  B["Before the session"] --> S["The session (rows 1-12)"] --> A["Afterwards (GM)"]
+```
 
 ## Before the session
 
 **GM**
-- [ ] Settings > Guild > Officers: tick the ranks that count as officers (default ranks 0-1). Make sure the Officer
-  tester's rank is ticked and the Members' rank is not.
+- [ ] Settings > Guild > Officers: tick the ranks that count as officers (default ranks 0-1). Make sure the Officer tester's rank is ticked and the Members' rank is not.
 - [ ] Send everyone the release link.
 
 **Everyone (GM, Officer, Members)**
-- [ ] Close the game. Delete old `DisasterZone*` folders in `World of Warcraft\_forever_\Interface\AddOns`, unzip
-  `DisasterZone-0.2.0.zip` there, start the game. DisasterZone ticked under AddOns on the character screen.
+- [ ] Close the game. Delete old `DisasterZone*` folders in `World of Warcraft\_forever_\Interface\AddOns`, unzip `DisasterZone-0.2.0.zip` there, start the game. DisasterZone ticked under AddOns on the character screen.
 - [ ] In game: `/dz version` shows 0.2.0.
 
 ## The session
@@ -40,14 +49,13 @@ come, the GM plays the officer part too. Release: https://github.com/Atredies/Di
 
 ## While testing
 
-- **Everyone:** something wrong: `/dz bug` straight away, and say what you were doing. Note the time.
-- **GM:** watch for "passed on by X, not confirmed" labels, and for anything that takes long to appear (we have
-  never measured Forever's real send limit).
+| Who | Does |
+|---|---|
+| **Everyone** | Something wrong: `/dz bug` straight away, and say what you were doing. Note the time. |
+| **GM** | Watch for "passed on by X, not confirmed" labels, and for anything that takes long to appear (we have never measured Forever's real send limit). |
 
 ## Afterwards (GM)
 
 - [ ] Note which rows worked and which didn't.
-- [ ] Log out once so the saved data is written; the reports and errors are in
-  `WTF/Account/*/SavedVariables/DisasterZone.lua` (`feedbackErrors`, Feedback).
-- [ ] Solo checks if time allows: item tooltip "who wants this" lines; What's New shows 0.2.0; Groups cards show old
-  world pictures; swing / shot / totem timers in a fight; Escape in Hold the Line / Azeromon in combat.
+- [ ] Log out once so the saved data is written; the reports and errors are in `WTF/Account/*/SavedVariables/DisasterZone.lua` (`feedbackErrors`, Feedback).
+- [ ] Solo checks if time allows: item tooltip "who wants this" lines; What's New shows 0.2.0; Groups cards show old world pictures; swing / shot / totem timers in a fight; Escape in Hold the Line / Azeromon in combat.
