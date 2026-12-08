@@ -1,20 +1,21 @@
 ---
 tags: [architecture, state-machines]
-updated: 2026-11-12
+updated: 2026-12-08
 ---
 
 # Implicit State Machines
 
-The addon has no transition tables: every lifecycle is a status string or a flag on a record, moved by local
-functions and by addon messages from other clients. That said, the important ones are well guarded. Almost every
-transition checks the current state first (`if ses.state ~= "open" then return end`), remote writers are checked by role,
-and wire records merge by revision. Some states are derived on read instead of stored (event occurrences, polls, raid
-sign-up blocks), which is the safest way to do it. The real risks are not illegal jumps but **the same transition
-written in several places** that have already drifted apart, and **side processes that do not follow their parent's
-lifecycle** (Invite & sort outliving a cancelled raid, an event handover that drops the host role even when the message
-did not go out). Five of the eight issues were reproduced on the repo's own offline client harness (`dev/tools/harness.py`)
-from scratch scripts outside the repo, see "Re-verification" below. Twelve machines were found in our own code. Scope: `addon/` (Core, UI, Chess), not `dev/thirdparty`,
-libraries or the launcher.
+> [!summary] In 30 seconds
+> **No transition tables: each lifecycle is a status string or flag on a record, moved locally and by addon messages. Twelve machines in our own code; eight issues found, all eight fixed 2026-11-12.**
+> - Guards: state checked first (`if ses.state ~= "open" then return end`), remote writers by role, merge by revision; some states derived on read (event occurrences, polls, raid sign-up blocks), the safest form.
+> - Risks: **one transition written in several places** (drifted) and **side processes ignoring their parent** (Invite & sort after a cancelled raid; handover dropping the host role on a failed send).
+> - File:line refs date from 2026-11-12; the fixes moved code since.
+
+> [!abstract]- For AI agents
+> - Scope: `addon/` (Core, UI, Chess); not `dev/thirdparty`, libraries, the launcher.
+> - File:line refs are a dated record: re-read the code before relying on one.
+
+## The twelve machines (as of 2026-11-12)
 
 | Machine | Lives in | States | Issues |
 |---|---|---|---|
@@ -33,162 +34,152 @@ libraries or the launcher.
 
 ## Loot roll session
 
-`state` on the session table, created at `Core/Roll.lua:330` (remote, `open`) and `:351` (mine, `queued`). Transitions:
-queue advance opens (`:660`), timer or RE closes (`CloseSession :567`), clash or RE x cancels (`CancelSession :578`,
-`:2562`), award (`Finish :1948`, loot message `MarkAwarded :2210`, remote RW `OnRollWin :2764`), and a backward edge
-awarded to closed / queued when a loot message is reclaimed by an explicit award (`ReclaimLoot :1845-1863`). Triggers:
-the starter, the council / master looter (role-checked on every message), the loot chat line, group changes (`:2831`),
-the demo toggle (`:2807`).
+**`state` on the session table; memory-only.**
 
-- **Low (was medium): the award transition exists three times.** `Finish`, `MarkAwarded` and `OnRollWin` each write
-  `state, winner, given, via, looted, lootPrev, awardedBy, awardedAt, awardTs, reason, final` by hand, and each writes a
-  different subset (MarkAwarded leaves `awardedBy` and `awardTs` nil and `reason` untouched, only Finish clears `prized`).
-  Any new award field must be added in three places. Re-verification found no wrong award or ledger entry today, so it
-  is a maintenance risk, not a live defect.
-- Low: `OnDemoToggled` (`:2807-2826`) sets `cancelled` directly, without `CancelSession` and without an RE. A roll I
-  started stays open on everyone else's screen until their timer, then closes as an awardable roll, while it stays
-  `cancelled` on mine for good (reproduced).
-- Low: sessions are memory-only. A closed roll that was never awarded is gone after a /reload (the ledger is the record;
-  only the "award now" moment is lost).
+```mermaid
+stateDiagram-v2
+    [*] --> queued: mine
+    [*] --> open: remote
+    queued --> open: queue advance
+    open --> closed: timer or RE
+    open --> cancelled: clash or RE x
+    closed --> awarded: Finish, MarkAwarded, OnRollWin
+    open --> awarded
+    awarded --> closed: ReclaimLoot
+    awarded --> queued: ReclaimLoot
+```
+
+> [!info]- Detail: lines, triggers, issues
+> - `Core/Roll.lua:330` (remote, `open`), `:351` (mine, `queued`); open `:660`; `CloseSession :567`; `CancelSession :578`, `:2562`; `Finish :1948`, loot message `MarkAwarded :2210`, remote RW `OnRollWin :2764`; reclaim by explicit award `ReclaimLoot :1845-1863`.
+> - Triggers: starter, council / master looter (role-checked), loot chat line, group changes (`:2831`), demo toggle (`:2807`).
+> - **Low (was medium): award written three times.** `Finish`, `MarkAwarded`, `OnRollWin` each write a different subset of `state, winner, given, via, looted, lootPrev, awardedBy, awardedAt, awardTs, reason, final` (MarkAwarded leaves `awardedBy`, `awardTs` nil, `reason` untouched; only Finish clears `prized`). Maintenance risk; no wrong award or ledger entry found.
+> - Low: `OnDemoToggled` (`:2807-2826`) sets `cancelled` without `CancelSession` or RE: open elsewhere until their timer, then awardable (reproduced).
+> - Low: an unawarded closed roll is gone after /reload (the ledger keeps the record).
 
 ## Event run
 
-`st.phase` on the run (`Core/EventEngine.lua:98`): `ready` to `live` (`Run:Start :1760`), `live` to `done`
-(`Run:End :1827`), `ready` or `live` to `cancelled` (`Run:Cancel :1837`). Every transition checks the phase first and
-`Wrap` closes asks and timers. A calendar cancel or removal while I host it cancels the run (`Core/EventLive.lua:2112`).
-No issues.
+**`st.phase` (`Core/EventEngine.lua:98`); every transition checks the phase, `Wrap` closes asks and timers. No issues.**
+
+```mermaid
+stateDiagram-v2
+    [*] --> ready
+    ready --> live: Run Start 1760
+    live --> done: Run End 1827
+    ready --> cancelled: Run Cancel 1837
+    live --> cancelled: Run Cancel, or calendar cancel while I host
+```
+
+`ready` > `live` (`Run:Start :1760`) > `done` (`Run:End :1827`); `Run:Cancel :1837`. Calendar cancel while hosting: `Core/EventLive.lua:2112`.
 
 ## Live event host role
 
-Who runs a live event is a role spread over clients: `hosting[occId]` (I run it) and `seen[occId]` (someone else does).
-Transitions: start, `Resume` after a takeover or reload (`:558`), `HandOver` (`:617`), a newer state from another host
-(`OnState :1122-1150`, with a race rule: `StateNewer`), takeover by entrants after silence in name order
-(`CheckTakeover :1406`), forgotten 10 minutes after the end (`:1369`).
+**Spread over clients: `hosting[occId]` (mine), `seen[occId]` (another's).**
 
-- **Medium: `HandOver` ignores whether its EVS went out.** It clears `hosting[occId]` and writes `seen` for the new host
-  right after `Send(...)` (`:627-630`) without checking the return value. `Send` returns false in demo mode, when the
-  guild is not known yet after a /reload, or when the state is too large. Then nobody hosts the run: the named player
-  never learns it, and the event waits for the takeover timer, which resumes from an older state. Reproduced with a
-  refused EVS: `HandOver` returned true, nobody hosted for about 90 s, then the first entrant by name took over, not
-  the player Gina picked.
+```mermaid
+stateDiagram-v2
+    [*] --> hosting: start or Resume 558
+    hosting --> watching: HandOver 617
+    watching --> hosting: CheckTakeover 1406, after silence
+    watching --> watching: OnState, newer state
+    hosting --> forgotten: 10 minutes after the end
+    watching --> forgotten
+```
+
+> [!info]- Detail: race rule and the HandOver issue
+> - Start; `Resume` (`:558`) after takeover or reload; `HandOver` (`:617`); `OnState :1122-1150` (race rule `StateNewer`); `CheckTakeover :1406` in name order; forgotten `:1369`.
+> - **Medium: `HandOver` ignores whether its EVS went out:** clears `hosting[occId]`, writes `seen` after `Send(...)` (`:627-630`) unchecked. `Send` is false in demo mode, before the guild is known after /reload, or for oversized state; then nobody hosts until takeover resumes an older state. Reproduced: `HandOver` true, no host for about 90 s, then the first entrant by name, not the player Gina picked.
 
 ## Event occurrence
 
-Derived on read by `Events:OccState` (`Core/Events.lua:1046`): `cancel` flag, else a saved result (done or cancelled),
-else live per EventLive, else missed after 6 h, else planned. Nothing stores it, so it cannot go stale. No issues.
+**Derived on read by `Events:OccState` (`Core/Events.lua:1046`), never stale. No issues.** Order: `cancel` flag, saved result (done or cancelled), live per EventLive, missed after 6 h, else planned.
 
 ## Raid (planner record)
 
-A raid view is built from the series (S) and its override (E): `cancelled` from `x` (`Core/RaidPlan.lua:1205, 1234`),
-deleted as an E tombstone with `del` (`:3851`), a series ends at `u` (`StopRepeating :3860`), and a series with `x` is
-dropped entirely (`ViewOccurrence :1213`). Cancel can be undone by an edit with `x = false` (`:3778, :3825`). Writers
-are checked by `Trusted` on merge.
+**Series (S) plus override (E); `Trusted` checks writers on merge.**
 
-- **Medium: Invite & sort does not follow the raid.** `DeleteRaid` stops a run for that raid (`:3856`), but
-  `CancelRaid` (`:3830`) does not, and neither does a cancel or delete that arrives from another planner through the
-  sync. The run keeps inviting and sorting the planned layout until the group or session ends or MAX_AGE passes
-  (`Core/RaidInvite.lua:247-273`). Reproduced for a local cancel, a remote cancel and a remote delete: the run stayed
-  active and invited a member who logged in afterwards.
-- Low: cancelling a series (`s.x`) removes past weeks from the list too, so it looks like a delete; `DeleteRaid` with
-  scope series is in fact implemented as that cancel (`:3850`).
+```mermaid
+stateDiagram-v2
+    [*] --> scheduled
+    scheduled --> cancelled: x
+    cancelled --> scheduled: edit with x = false
+    scheduled --> deleted: del tombstone
+    scheduled --> seriesStopped: u, StopRepeating
+    scheduled --> seriesCancelled: s.x
+```
+
+> [!info]- Detail: lines and issues
+> - `cancelled` from `x` (`Core/RaidPlan.lua:1205, 1234`); `del` `:3851`; `u` `StopRepeating :3860`; series `x` dropped (`ViewOccurrence :1213`); undo by `x = false` (`:3778, :3825`).
+> - **Medium: Invite & sort ignores the raid.** `DeleteRaid` stops it (`:3856`); `CancelRaid` (`:3830`) and synced cancels or deletes do not, so it runs until group or session end or MAX_AGE (`Core/RaidInvite.lua:247-273`). Reproduced three ways; it invited a later login.
+> - Low: series cancel (`s.x`) hides past weeks too; `DeleteRaid` scope series is that cancel (`:3850`).
 
 ## Raid sign-up
 
-Stored per character as `U[occId][key] = { st = A|T|B|X, rev, ... }`; the effective status is derived:
-`GetSignupBlock` (`:2399`) layers blacklist, declined (`rj`), lock (a request to join), level, and `rm` (removed: an
-answer is ignored until a newer rev). Organizer transitions: `DeclineSignup :3989`, `ApproveRequest :4003`,
-`RemoveSignup :4016`, `RestoreSignup :4032`. Member transitions: `SignUp :4090` (in game) and `SignUpFor :4052`
-(Discord, via `Core/Bridge.lua:703`).
+**`U[occId][key] = { st = A|T|B|X, rev, ... }` per character; effective status derived.**
 
-- **Medium: the member transition is written twice and has drifted.** SignUp and SignUpFor each re-implement the
-  checks (cancelled, over, status, block) and the rev rules (beat `rm`, beat the other characters). They already
-  differ: SignUpFor refuses a locked raid outright where SignUp turns it into a request, and an over-long note is
-  refused by SignUp but silently drops the member's existing note in SignUpFor (both reproduced). A future rule (a new
-  block, a sign-up cut-off) will land in one path only.
-- Low: the 6 h "raid is over" rule is `SIGNUP_CLOSE` in the core (`Core/RaidPlan.lua:62`) but a literal `6 * 3600` 13
-  times in `UI/RaidPlanUI.lua` (`:212, 234, 247, 282, 481, 534, 594, 661, 817, 1066, 1768, 2177, 2803`). Changing the
-  constant leaves the UI offering answers the core refuses.
-- By design: a removed answer is soft (the member can answer again at once); a declined one is sticky.
+> [!info]- Detail: transitions and issues
+> - `GetSignupBlock` (`:2399`): blacklist, declined (`rj`), lock (request to join), level, `rm` (removed until a newer rev).
+> - Organizer: `DeclineSignup :3989`, `ApproveRequest :4003`, `RemoveSignup :4016`, `RestoreSignup :4032`. Member: `SignUp :4090` (game), `SignUpFor :4052` (Discord, `Core/Bridge.lua:703`).
+> - **Medium: member transition written twice, drifted.** Both redo checks (cancelled, over, status, block) and rev rules (beat `rm`, other characters). Locked raid: SignUpFor refuses, SignUp requests; over-long note: SignUp refuses, SignUpFor drops the old note (both reproduced).
+> - Low: 6 h "raid is over" = `SIGNUP_CLOSE` (`Core/RaidPlan.lua:62`), but literal `6 * 3600` 13 times in `UI/RaidPlanUI.lua` (`:212, 234, 247, 282, 481, 534, 594, 661, 817, 1066, 1768, 2177, 2803`).
+> - By design: removed is soft, declined sticky.
 
 ## Invite & sort run
 
-`active` in `Core/RaidInvite.lua`, saved to `db.raidInvite` and resumed after a /reload (`:464`). Inviting vs sorting
-only (`inviting`), `waitCombat` while in combat. Stops: Stop button, leaving the group, the raid session ending (with a
-grace), MAX_AGE, or `DeleteRaid`. Its gap is listed under Raid above.
+**`active` in `Core/RaidInvite.lua`, saved to `db.raidInvite`, resumed after /reload (`:464`).** `inviting` or sorting; `waitCombat` in combat. Stops: Stop button, leaving the group, session end (grace), MAX_AGE, `DeleteRaid`.
 
 ## Reserves list
 
-`cur` with `o` (open) and `cl` (closed at) in `Core/Reserves.lua`. Open (`:331`), close by hand or at the first pull
-(`:358`, `:760`), clear (`:370`, RVS x), a LootReserve mirror (`:657`), dropped 10 s after leaving the raid (`:748`). Only
-the host writes; others ask with RVR.
+**`cur` with `o` (open), `cl` (closed at) in `Core/Reserves.lua`; host writes, others ask (RVR).**
 
-- Low: `OnList` (`:606`) accepts a list from the raid's authority or from `cur.by`, the host of the list I hold. After
-  the authority moves, the former host is still a valid writer on clients that hold its list, so two writers are
-  possible until those clients take the new authority's list. That happens only if the new authority runs the addon
-  and adopts the list (`MaybeAdopt :687-694`).
+> [!info]- Detail: transitions and issue
+> - Open `:331`; close by hand or first pull (`:358`, `:760`); clear (`:370`, RVS x); LootReserve mirror (`:657`); dropped 10 s after leaving (`:748`).
+> - Low: `OnList` (`:606`) accepts the authority or `cur.by`, so a former host stays a writer until the new authority (if it runs the addon) adopts the list (`MaybeAdopt :687-694`).
 
 ## Chess game
 
-`g.status` in `DisasterZone_Chess/Chess.lua`: `invited` (they asked me) or `asked` (I asked), `active`, `over`
-(`Finish :232`, guarded). `asked` is promoted to `active` by any move, ack or sync from the opponent, a sensible
-recovery for a lost accept.
+**`g.status` in `DisasterZone_Chess/Chess.lua`.**
 
-- Low: the ladder takes a result from either player (`CHL :734-739`) with no game behind it, and a whole-game sync
-  (`CHG`, `Merge :522-547`, check at `:536`) lets the opponent end my game as "resign" with any result. Both were
-  reproduced. It is a fun ladder, so this is low impact.
+```mermaid
+stateDiagram-v2
+    [*] --> invited: they asked me
+    [*] --> asked: I asked
+    invited --> active
+    asked --> active: any move, ack or sync
+    active --> over: Finish 232
+```
+
+> [!info]- Detail
+> - `invited` / `asked` > `active` > `over` (`Finish :232`, guarded); any move, ack or sync promotes `asked` (recovers a lost accept).
+> - Low: ladder results from either player (`CHL :734-739`), no game needed; `CHG` sync (`Merge :522-547`, check `:536`) lets the opponent end my game as "resign". Both reproduced; a fun ladder.
 
 ## Feedback item
 
-Status records (`k = "s"`) merged last-writer-wins by `rv` (`Core/Feedback.lua:1307-1335`); staff move any state to any
-state, `nil` reopens. The changelog naming the item's number forces `done` on read (`:986-992`), even over `removed`.
-Low.
+**Status records (`k = "s"`), last-writer-wins by `rv` (`Core/Feedback.lua:1307-1335`); staff move any to any, `nil` reopens.** Low: a changelog mention forces `done` on read (`:986-992`), even over `removed`.
 
 ## Patch download slot and Boot
 
-Slots go `open` to `verifying` to `done`, and back to `open` on a failed check (`Blame` / `ResetSlot`,
-`Core/Patch.lua:733-757`). Every async verify job checks `dl ~= mine` before it writes. `Boot.state` is set once per
-load. No issues found.
+**No issues.** Slots `open` > `verifying` > `done`, back to `open` on a failed check (`Blame` / `ResetSlot`, `Core/Patch.lua:733-757`); async jobs check `dl ~= mine`. `Boot.state` set once per load.
 
 ## Re-verification 2026-11-12
 
-Every file:line above was re-read against the current code. Five issues were reproduced with the repo's harness
-(`dev/tools/harness.py`, run with `dev/luaenv/bin/python` and `DISASTERZONE_ADDON_DIR=addon/DisasterZone`) from scratch
-scripts outside the repo. Each card has the scenario and the result, plus the repo test to add that would keep it
-fixed.
+**Every file:line re-read; five issues reproduced with `dev/tools/harness.py` (`dev/luaenv/bin/python`, `DISASTERZONE_ADDON_DIR=addon/DisasterZone`), scripts outside the repo.** Cards hold scenario, result, test to add.
 
-- Reproduced: Invite & sort after a cancel or remote delete, HandOver with a refused send, the two sign-up paths, the demo
-  toggle, both chess forgeries.
-- Code reading only: the award duplication and the Reserves former host. Each card names the test that would confirm it.
-- Corrected:
-  - the award duplication is low, not medium (no live defect found)
-  - the cut-off duplication is between `SIGNUP_CLOSE` and `UI/RaidPlanUI.lua`. `Core/Events.lua:1054` is a separate
-    rule for guild events and was taken out of that count.
-  - the Reserves check is at `:606`, not `:607`
-  - chess `Merge` is `:522-547`
-- Dropped: "SignUp and SignUpFor find other characters differently". `GetMyCharacters()` is `{ me } + Linked(me)`
-  (`Core/RaidPlan.lua:2750-2755`), the same set.
+> [!info]- Detail: reproduced, corrected, dropped
+> - Reproduced: Invite & sort, HandOver, sign-up paths, demo toggle, both chess forgeries. Code reading only: award duplication, Reserves former host (cards name the confirming test).
+> - Corrected: award duplication low (no live defect); cut-off duplication = `SIGNUP_CLOSE` vs `UI/RaidPlanUI.lua` (`Core/Events.lua:1054` is a separate guild-event rule); Reserves `:606`, not `:607`; chess `Merge` `:522-547`.
+> - Dropped: "SignUp and SignUpFor find other characters differently": both use `GetMyCharacters()` = `{ me } + Linked(me)` (`Core/RaidPlan.lua:2750-2755`).
 
 ## Worth fixing
 
-**All eight fixed 2026-11-12** (branch `fix/state-machines`; each card's `## Fix` section lists the change, the
-test and the side-effect audit). Two follow-ups came out of it: [[discord-requests-to-join-a-locked-raid]] and
-[[chess-ladder-sync-trusts-any-result]].
+**All eight fixed 2026-11-12** (branch `fix/state-machines`; card `## Fix` = change, test, side-effect audit). Follow-ups: [[discord-requests-to-join-a-locked-raid]], [[chess-ladder-sync-trusts-any-result]]. Fix-ready cards in `04-Roadmap/Tasks/`:
 
-Every item has a fix-ready card in `04-Roadmap/Tasks/` (context, scenario, how it was found, best fix, tests, done when).
-
-1. **Medium: Invite & sort stops when its raid is cancelled or deleted**, locally or by sync (`Core/RaidPlan.lua:3830`,
-   `Core/RaidInvite.lua:247`). [[invite-and-sort-follows-the-raid]]
-2. **Medium: HandOver keeps the host role until its state went out** (`Core/EventLive.lua:617-631`).
-   [[event-handover-checks-the-send]]
-3. **Medium: one sign-up path for in-game and Discord answers** (`Core/RaidPlan.lua:4052` and `:4090`).
-   [[one-sign-up-path-for-game-and-discord]]
-4. Low (was medium): one award helper for roll sessions (`Core/Roll.lua:1948`, `:2210`, `:2764`).
-   [[one-award-transition-for-roll-sessions]]
-5. Low: the demo toggle cancels my open roll for everyone, through `CancelSession` plus RE (`Core/Roll.lua:2807`).
-   [[demo-toggle-cancels-rolls-for-everyone]]
-6. Low: one constant for the raid-over cut-off (`Core/RaidPlan.lua:62` vs 13 literals in `UI/RaidPlanUI.lua`).
-   [[one-constant-for-the-raid-over-cut-off]]
-7. Low: Reserves stops accepting the former host once the authority changed (`Core/Reserves.lua:606`).
-   [[reserves-drop-the-former-host-as-writer]]
-8. Low: chess results need both sides: no forged ladder wins, no "you resigned" from the opponent
-   (`DisasterZone_Chess/Chess.lua:734`, `:536`). [[chess-results-need-both-sides]]
+| # | Severity | Fix | Where | Card |
+|---|---|---|---|---|
+| 1 | Medium | Invite & sort stops on raid cancel or delete (local or sync) | `Core/RaidPlan.lua:3830`, `Core/RaidInvite.lua:247` | [[invite-and-sort-follows-the-raid]] |
+| 2 | Medium | HandOver keeps the role until its state went out | `Core/EventLive.lua:617-631` | [[event-handover-checks-the-send]] |
+| 3 | Medium | One sign-up path, game and Discord | `Core/RaidPlan.lua:4052`, `:4090` | [[one-sign-up-path-for-game-and-discord]] |
+| 4 | Low (was medium) | One award helper for roll sessions | `Core/Roll.lua:1948`, `:2210`, `:2764` | [[one-award-transition-for-roll-sessions]] |
+| 5 | Low | Demo toggle cancels for everyone (`CancelSession` + RE) | `Core/Roll.lua:2807` | [[demo-toggle-cancels-rolls-for-everyone]] |
+| 6 | Low | One constant for the raid-over cut-off (vs 13 literals) | `Core/RaidPlan.lua:62` | [[one-constant-for-the-raid-over-cut-off]] |
+| 7 | Low | Reserves drop the former host | `Core/Reserves.lua:606` | [[reserves-drop-the-former-host-as-writer]] |
+| 8 | Low | Chess results need both sides (no forged wins or "you resigned") | `DisasterZone_Chess/Chess.lua:734`, `:536` | [[chess-results-need-both-sides]] |

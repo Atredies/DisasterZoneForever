@@ -1,29 +1,33 @@
 ---
 tags: [operations, testing, forever]
-updated: 2026-11-11
+updated: 2026-12-08
 ---
 
 # Testing with Forever Data
 
-How the tests are kept true to the real WoW Forever client. Set-up first: [[Linux Dev Setup]].
+> [!summary] In 30 seconds
+> **Real-client recordings drive the mock and replays.** Set-up: [[Linux Dev Setup]]. Facts: [[Forever Client Facts]].
+
+> [!abstract]- For AI agents
+> - Never hand-edit `dev/tools/wowmock/forever_facts.lua` (generated); behaviour: `dev/tools/wowmock/forever.lua`.
 
 ## The loop
 
-```
-play with DZProbe -> read_probe.py -> results/DZProbe-*.json
-                                        |-> mock_facts.py    -> dev/tools/wowmock/forever_facts.lua (mock profile)
-                                        |-> export_replay.py -> dev/tests/forever/fixtures/*.json  (replays)
-                                                                  -> dev/tests/forever/ suites
+```mermaid
+flowchart LR
+    P["Play with DZProbe"] --> R["read_probe.py"]
+    R --> J["results/DZProbe-*.json"]
+    J --> M["mock_facts.py"] --> F["forever_facts.lua (mock profile)"]
+    J --> X["export_replay.py"] --> FX["tests/forever/fixtures/*.json"]
+    F --> S["dev/tests/forever/ suites"]
+    FX --> S
 ```
 
-1. **Record:** `dev/probe/install.sh`, play (a dungeon with boss pulls, later a raid), log out,
-   `python3 dev/probe/read_probe.py`. Facts note: [[Forever Client Facts]].
-2. **Refresh the mock:** `python3 dev/probe/mock_facts.py` (newest run by default). It rewrites
-   `forever_facts.lua`; never edit that file by hand. Behaviour the facts drive lives in `dev/tools/wowmock/forever.lua`.
-3. **Cut a replay:** `python3 dev/probe/export_replay.py dev/probe/results/RUN.json dev/tests/forever/fixtures/NAME.json --name "..."`.
-4. **Test:** `luaenv/bin/python tests/forever/test_forever_profile.py` and `test_deadmines_replay.py` (or the whole
-   `tf_e/run_all.py --all`; `tests/forever/` is picked up automatically). Commit the facts and fixture; the probe
-   dumps in `dev/probe/results/` are not kept in the repo.
+> [!info]- Commands
+> 1. `dev/probe/install.sh`; play boss pulls; log out; `python3 dev/probe/read_probe.py`.
+> 2. `python3 dev/probe/mock_facts.py` (newest run) rewrites `forever_facts.lua`.
+> 3. `python3 dev/probe/export_replay.py dev/probe/results/RUN.json dev/tests/forever/fixtures/NAME.json --name "..."`.
+> 4. `luaenv/bin/python tests/forever/test_forever_profile.py`, `test_deadmines_replay.py` (or `tf_e/run_all.py --all` with `tests/forever/`). Commit all but `dev/probe/results/`.
 
 ## The Forever profile (`Client(w, name, forever=True)`)
 
@@ -42,8 +46,7 @@ play with DZProbe -> read_probe.py -> results/DZProbe-*.json
 | Retail profession window: `C_TradeSkillUI` (`GetAllRecipeIDs` lists learned and unlearned), `C_SkillInfo`; no `GetTradeSkill*` / craft window | both over the mock's `M.tradeskill` / `M.skills`; rows take `learned = false` |
 | Names are first name + surname: `UnitName` -> `"Name", "Surname"`, roster `"Name Surname"` (no realm) | a client named "Name Surname" gets the same; `RegionalUniqueNamesEnabled()` true |
 
-Not modelled yet: raid roster secrecy and the name form `GetRaidRosterInfo` returns, master loot
-hand-out, battlegrounds (PvPMatch). They wait on probe round 2.
+**Not modelled yet** (probe round 2): raid roster secrecy, `GetRaidRosterInfo` name form, master loot hand-out, battlegrounds (PvPMatch).
 
 ## Replays
 
@@ -51,20 +54,15 @@ hand-out, battlegrounds (PvPMatch). They wait on probe round 2.
 |---|---|---|---|
 | `deadmines-2026-11-08.json` | 2026-11-08, a level-17 character, full clear | 9 pulls (3 wipes), combat, zoning, Encounter/Chat restrictions | `test_deadmines_replay.py` |
 
-The replay forms a party of five Forever clients, shortens quiet gaps to 4 s, and has the guild talk around every pull
-(a message larger than ChatThrottleLib's burst at the pull, small ones during it), and each client gets power, health,
-aura and cast events in every fight. Loot rolls are in the fixture but
-not replayed yet. Card: [[replay-real-forever-sessions|Replay real Forever sessions]].
+> [!info]- How a replay runs
+> Five clients; gaps cut to 4 s; a message over ChatThrottleLib's burst at each pull; power, health, aura, cast events. Loot rolls not yet: [[replay-real-forever-sessions|Replay real Forever sessions]].
 
 ## What it has caught
 
-- 2026-11-08: multi-part messages queued in ChatThrottleLib when a pull starts lost their remaining parts (153 over
-  the clear). Fixed in `Core/Comm.lua` (ChatThrottleLib paused during the lockdown); see [[Decision Log]].
-- 2026-11-08: the first in-game session showed the GM twice on the Members page. Forever's surnames: the addon keyed
-  itself from `UnitName` (first name only) while the roster had first name + surname. Fixed with `Util.UnitNameRealm`;
-  `test_forever_names.py` uses Forever-style names (0/5 before the fix).
-- 2026-11-09: in-game errors from secret numbers (resource bar 2,693x, shot timer). The mock's secrets were tables, so
-  `tonumber(secret) or 0` hid them; now they answer `type()` / `tonumber()` like the client and the replay fires
-  power/health events: both reproduced, then fixed.
-- 2026-11-09: ADDON_ACTION_BLOCKED for `SetPropagateKeyboardInput` with the Atlas page first opened in a fight. The
-  mock now blocks it in combat; `test_forever_keys.py` opens every page in combat (fails on the old code).
+**Four bugs, reproduced, fixed.**
+
+> [!info]- The four
+> - 2026-11-08: multi-part messages lost parts at pulls (153 per clear); `Core/Comm.lua` now pauses ChatThrottleLib ([[Decision Log]]).
+> - 2026-11-08: GM twice on Members (`UnitName` lacks the surname); `Util.UnitNameRealm`; `test_forever_names.py` (0/5 before).
+> - 2026-11-09: secret-number errors (resource bar 2,693x, shot timer), hidden by `tonumber(secret) or 0`; mock answers `type()` / `tonumber()` like the client.
+> - 2026-11-09: ADDON_ACTION_BLOCKED, `SetPropagateKeyboardInput`, Atlas in a fight. Mock blocks it; `test_forever_keys.py` opens pages in combat.

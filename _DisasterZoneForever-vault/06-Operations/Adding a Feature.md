@@ -1,93 +1,67 @@
 ---
 tags: [operations, how-to, forever]
-updated: 2026-11-11
+updated: 2026-12-08
 ---
 
 # Adding a Feature
 
-How to add a feature to DisasterZone for WoW Forever, from the first idea to the release, with one worked example:
-**who in the guild is already saved (IDed) to a raid**, like Nova Instance Tracker shows it. Read [[How Sync Works]] and
-[[Forever Client Facts]] first.
+> [!summary] In 30 seconds
+> **Seven steps from idea to release on WoW Forever, plus a worked example: who is saved (IDed) to a raid, like Nova Instance Tracker.**
+> - Read [[How Sync Works]] and [[Forever Client Facts]] first.
+> - Forever = retail 12.x engine, vanilla content: TBC and Classic Era answers are often wrong.
+
+> [!abstract]- For AI agents
+> - Owns: the feature recipe and its security rule.
 
 ## The recipe
 
-1. **Check what already exists.** The addon is large (about 460 files): grep before you build. Many "new" features
-   are half there already (the worked example below is). [[Code Map]] lists the main files.
-2. **Find the game data and check it on Forever.** Forever is the retail 12.x engine with vanilla content, so TBC
-   and Classic Era answers are often wrong:
-   - grep the Forever UI source (Gethe `wow-ui-source`, branch `forever`; `git clone --depth 1 --branch forever`) for
-     the function or event, including `Blizzard_APIDocumentationGenerated` (it marks secret return values);
-   - values can be **secret** (health, power, cooldowns, an NPC's name / GUID in instances, raid marks, chat text
-     during a boss pull): read them through `Core/Compat.lua` (`Plain`, `IsSecret`, `CanAccess` and the helpers);
-   - an old global that Forever renamed gets a shim in `Compat.lua` (SHIMS), not a second code path;
-   - anything not confirmed in the real client is marked UNVERIFIED and checked in game before release.
-3. **Decide where it lives.** A module is one file in `Core/` (data and logic) plus, if it has a screen, one in `UI/`.
-   Create it with `ns:NewModule("Name")` and use `OnInit` / `OnLogin`; list the file in `DisasterZone.toc` (load order
-   matters: after `Core/Compat.lua`, `Core/Constants.lua`). Events go through `ns:RegisterEvent` (errors land in the
-   Feedback sheet, not on screen; unknown events are skipped), never through a frame of your own unless you must.
-4. **Decide whether it syncs, and who may write it.**
-   - Only on my client: SavedVariables (`ns.db`), nothing else.
-   - Shared with the guild: a message type over `Core/Comm.lua` (pick the prefix by kind of traffic; a small
-     per-member status rides along on an existing hello / profile message, see the example). Records many members
-     need to agree on use `Core/DigestSync.lua` (revisions, tombstones, digest catch-up).
-   - **Security rule:** a receiver believes only the actual sender, never a name inside the payload. A record a member
-     writes about themselves is accepted only from them; a record that needs a role (officer, raid planner, council,
-     GM) is accepted only from a sender who holds that role right now (`Guild:IsOfficer`, `Guild:IsRaidPlanner` and friends). Add a
-     hostile test (a forged message is refused); see `dev/tests/forever/test_forever_authority*.py`.
-   - Forever refuses addon messages during a boss pull: send through `Comm` (it holds them) or `Comm:SendOrHold`.
-   - Lists sent as indexes (the n-th raid) need the same list on every client: **only ever append** to them.
-5. **UI.** Reuse the shared toolkit (`ns.UI`, `ns.Style` colours and type scale): `tools/check.py` flags literal
-   colours, font sizes and home-made helpers. Players' names come from `Util.UnitNameRealm` (Forever names have a
-   surname).
-6. **Tests.** Every feature gets a suite in `dev/tests/` driven by the mock client (`dev/tools/wowmock`, Forever
-   profile `forever=True`). Multi-member features use a `World` with several `Client`s; go-live style scenarios live
-   in `dev/tests/golive/`. Run `tools/check.py -q` and `tf_e/run_all.py --all` ([[Linux Dev Setup]]).
-7. **Ship.** Feature branch, PR, merge to `main` after the full run. Update the vault (Changelog, Decision Log, Code
-   Map, the board card). Players get it with the next zip (`release.py full`, see [[Developer Guide]] > Releasing).
+```mermaid
+flowchart TD
+    A["1. Grep what exists"] --> B["2. Check the API on Forever"]
+    B --> C["3. Module in Core/ (+ UI/)"]
+    C --> D{"4. Synced?"}
+    D -- "mine only" --> SV["SavedVariables (ns.db)"]
+    D -- "guild" --> CM["Comm message type"]
+    D -- "many must agree" --> DS["DigestSync"]
+    SV --> E["5. UI toolkit"]
+    CM --> E
+    DS --> E
+    E --> F["6. Tests on the mock"]
+    F --> G["7. Ship"]
+```
+
+1. **Exists?** About 460 files: grep first; many "new" features are half there (the example is). See [[Code Map]].
+2. **Forever data:** verify in Gethe `wow-ui-source`, branch `forever`; secret values via `Core/Compat.lua`; unconfirmed = UNVERIFIED until checked in game.
+3. **Where:** one `Core/` file (data, logic), plus `UI/` for a screen; `ns:NewModule("Name")`, `OnInit` / `OnLogin`; in `DisasterZone.toc` after `Core/Compat.lua`, `Core/Constants.lua`.
+4. **Sync:** local `ns.db` (SavedVariables); guild `Core/Comm.lua`; agreed records `Core/DigestSync.lua`. **Believe the actual sender, never a payload name.**
+5. **UI:** `ns.UI`, `ns.Style`; names from `Util.UnitNameRealm` (Forever surnames).
+6. **Tests:** a mock suite in `dev/tests/` (`forever=True`); `tools/check.py -q`, `tf_e/run_all.py --all` ([[Linux Dev Setup]]).
+7. **Ship:** feature branch, PR, merge to `main` after the full run; vault (Changelog, Decision Log, Code Map, card); next zip (`release.py full`, [[Developer Guide]] > Releasing).
+
+> [!info]- Detail: steps 2-6
+> - **API:** `git clone --depth 1 --branch forever`; grep incl. `Blizzard_APIDocumentationGenerated` (marks secret returns). Secret: health, power, cooldowns, NPC name / GUID in instances, raid marks, chat text in a boss pull; read via `Plain`, `IsSecret`, `CanAccess`, helpers. Renamed globals: a shim in `Compat.lua` (SHIMS), no second code path.
+> - **Events:** `ns:RegisterEvent` (errors to the Feedback sheet; unknown events skipped), own frames only if needed.
+> - **Messages:** prefix per traffic kind; small status rides a hello / profile message. DigestSync: revisions, tombstones, digest catch-up.
+> - **Writers:** self-records only from their owner; role records only from a current holder (officer, raid planner, council, GM: `Guild:IsOfficer`, `Guild:IsRaidPlanner` and friends). Hostile test (forged message refused): `dev/tests/forever/test_forever_authority*.py`.
+> - **Pulls:** send via `Comm` or `Comm:SendOrHold`. Index-sent lists (the n-th raid): **only ever append**.
+> - **UI:** `tools/check.py` flags literal colours, font sizes, home-made helpers.
+> - **Tests:** mock `dev/tools/wowmock`; multi-member: a `World` with several `Client`s; go-live scenarios in `dev/tests/golive/`.
 
 ## Worked example: who is saved to a raid
 
-**Goal:** in the raid planner and on the Groups board, see which members (and which of their characters) are already
-saved to Onyxia's Lair, Hyjal Summit or Barrow Deeps this week, and when the lockout resets. Nova Instance Tracker
-does this per character for one account; we want it per guild.
+**Goal: planner and Groups board show which members (and characters) are saved to Onyxia's Lair, Hyjal Summit or Barrow Deeps this week, and the reset.** Nova: per account; ours: per guild. Card: [[raid-lockouts-who-is-saved|Raid lockouts: who is saved]].
 
-**What exists already (2026-11-09):**
-- `Core/DungeonRuns.lua` `ScanSaved` (around line 619) reads the player's lockouts with `GetNumSavedInstances` /
-  `GetSavedInstanceInfo` on `UPDATE_INSTANCE_INFO` and asks for fresh data with `RequestRaidInfo` (around line 3255).
-  It keeps raid lockouts in `GK.saved[raidKey] = { untilT, done, total }`.
-- Each member's Groups profile message (`DRP`, sent on the guild channel, prefix "run") already carries `rs`: the
-  indexes (into `GK.raids`) of the raids the sender is saved to. The Groups board uses it.
-- The Forever raid list of the Groups board is `Data/GroupKinds.lua` (`BarrowDeeps`, `HyjalForever`, `Onyxia`).
-- The Forever client has all three functions (they are old globals, used by Blizzard's own `RaidFrame.lua` /
-  `RaidInfoFrameSocialView.lua` on Forever); `UPDATE_INSTANCE_INFO` is in the generated API docs.
+> [!info]- What exists already (2026-11-09)
+> - `Core/DungeonRuns.lua` `ScanSaved` (~line 619): `GetNumSavedInstances` / `GetSavedInstanceInfo` on `UPDATE_INSTANCE_INFO`, `RequestRaidInfo` (~line 3255), into `GK.saved[raidKey] = { untilT, done, total }`.
+> - Groups profile message `DRP` (guild channel, prefix "run") carries `rs`: `GK.raids` indexes of the sender's saved raids (Groups board uses it).
+> - Forever raid list: `Data/GroupKinds.lua` (`BarrowDeeps`, `HyjalForever`, `Onyxia`).
+> - All three are old globals on Forever (Blizzard's `RaidFrame.lua` / `RaidInfoFrameSocialView.lua`); `UPDATE_INSTANCE_INFO` in the API docs.
 
-**What is missing:**
-1. **Matching a lockout to a Forever raid.** `ScanSaved` maps the lockout's instance id to a raid key through
-   `ItemDB:ItemKeyOf(instanceId)`. Barrow Deeps and Hyjal Summit have no known instance id yet (they open 2026-12-09;
-   [[Adding a Forever Raid]] explains `/dz raiddata`). Once the ids are in `Data/ForeverRaids.lua`, check the item
-   data's raid meta maps them; else match by `ForeverRaids` instance id first, then by name (as the dungeon branch of
-   `ScanSaved` already does with `SAVED_WORDS`). UNVERIFIED: whether Onyxia's Forever instance id is still 249.
-2. **Alts.** Nova shows every character of the account. DisasterZone knows a member's alts (Members: main / alt
-   link). Each character reports its own lockouts when it logs in; keep the last report per character with its reset
-   time (`untilT`) so an alt that is offline still shows as saved until the reset. Store reports per character key in
-   the Groups peer data (it already keeps `peer.saved` / `savedUntil` for dungeons) and drop them after `untilT`.
-3. **Boss progress.** `GetSavedInstanceInfo` also returns `numEncounters` and `encounterProgress`, and
-   "saved, 3 of 8 bosses" is more useful for a raid leader than "saved". Send `done` / `total` with `rs` (a new
-   optional field in `DRP`; older clients ignore it). Per-boss detail (`GetSavedInstanceEncounterInfo` on other
-   clients) is not in the Forever UI source: UNVERIFIED, probe it in game before relying on it.
-4. **Showing it.**
-   - Raid planner (`UI/RaidPlanUI.lua`): next to each sign-up, a small "Saved (3/8)" tag when that character is
-     saved to this raid and the raid's date is before the reset.
-   - Groups board: already shows "Saved"; add the count and the reset day.
-   - Optional: a "Lockouts" view listing members by raid (Nova's main window), one row per character.
-5. **Security.** A member reports only their own lockouts, so a `DRP` is believed only for its sender (it already is:
-   the profile is keyed by the sender). Never accept lockouts "for" another player.
-6. **Forever specifics.** Lockout data is not a combat value and not secret. `RequestRaidInfo` is safe out of combat;
-   call it on login, after an encounter ends and when the raid planner opens, debounced. Sending happens with the
-   existing debounced profile (`SendProfile`), so no extra traffic.
-7. **Tests.** The mock already has `GetSavedInstanceInfo` / `RequestRaidInfo` (`dev/tools/wowmock/game.lua`); give
-   each client its own lockouts, then a suite: a member saved to Onyxia shows as saved in another member's raid planner; an alt's lockout
-   persists while the alt is offline until the reset; a forged `DRP` for someone else changes nothing; the lockout
-   disappears after the reset time.
-
-Board card: [[raid-lockouts-who-is-saved|Raid lockouts: who is saved]].
+> [!info]- What is missing (7 items)
+> 1. **Lockout to raid:** `ScanSaved` uses `ItemDB:ItemKeyOf(instanceId)`. Barrow Deeps, Hyjal Summit ids unknown until 2026-12-09 ([[Adding a Forever Raid]], `/dz raiddata`). With ids in `Data/ForeverRaids.lua`, check the raid meta maps them; else match `ForeverRaids` id, then name (as the dungeon branch does with `SAVED_WORDS`). UNVERIFIED: Onyxia still 249.
+> 2. **Alts** (Members main / alt link): keep each character's last login report with `untilT` in Groups peer data (like `peer.saved` / `savedUntil` for dungeons), so offline alts show saved; drop after `untilT`.
+> 3. **Boss progress:** from `numEncounters`, `encounterProgress` ("saved, 3 of 8 bosses"); send `done` / `total` with `rs` (optional `DRP` field, old clients ignore). `GetSavedInstanceEncounterInfo` not in the Forever UI source: UNVERIFIED, probe.
+> 4. **Showing:** raid planner (`UI/RaidPlanUI.lua`) "Saved (3/8)" tag per sign-up if saved and the raid is before the reset; Groups board "Saved" + count + reset day; optional "Lockouts" view per raid (Nova's main window), a row per character.
+> 5. **Security:** own lockouts only; `DRP` keyed by sender; never "for" another player.
+> 6. **Forever:** lockouts not secret. `RequestRaidInfo` out of combat (login, after an encounter, planner open; debounced). Sent with `SendProfile`: no extra traffic.
+> 7. **Tests:** mock has `GetSavedInstanceInfo` / `RequestRaidInfo` (`dev/tools/wowmock/game.lua`). Cases: saved to Onyxia shows in another's planner; offline alt until reset; forged `DRP` changes nothing; gone after reset.
