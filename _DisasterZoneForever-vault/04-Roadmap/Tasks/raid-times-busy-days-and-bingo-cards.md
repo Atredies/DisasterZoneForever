@@ -4,7 +4,7 @@ tags: [task]
 status: "1 - In progress"
 priority: p2
 effort: M
-updated: 2026-11-15
+updated: 2026-12-08
 ---
 
 # Raid times in server or local time, busy days in pages, other raiders' Bingo cards
@@ -32,4 +32,4 @@ Three owner requests (2026-11-15):
 - [x] Code and tests merged.
 - [ ] In game: the switch on a client whose clock differs from the realm's (the tooltip shows both times), a day
   with 3+ raids turns pages, and in a Bingo game a click on another raider shows their card.
-- [ ] Out to the guild (the next release or in-game update).
+- [x] Out to the guild: in 0.2.6 (in-game update #3 and the GitHub release, 2026-11-15).

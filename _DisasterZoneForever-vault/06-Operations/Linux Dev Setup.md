@@ -1,6 +1,6 @@
 ---
 tags: [operations]
-updated: 2026-11-11
+updated: 2026-12-08
 ---
 
 # Linux Dev Setup
@@ -18,7 +18,7 @@ export DZ_SLOT_DIR=$PWD/.slots
 luaenv/bin/python tools/test_harness_selftest.py                 # 13/13
 luaenv/bin/python tools/check.py -q
 luaenv/bin/python tf_e/run_all.py --all -j 12                    # ~5 min
-DZ_FORK=0 luaenv/bin/python tf_e/run_all.py patch/ --all        # patch suites cannot fork
+DZ_FORK=0 luaenv/bin/python tf_e/run_all.py patch tests/patch/ --all   # patch suites cannot fork (12 runs)
 luaenv/bin/python tests/forever/test_forever_profile.py           # Forever mock profile, 7/7
 luaenv/bin/python tests/forever/test_deadmines_replay.py          # Deadmines replay, 5/5 (~2 s)
 luaenv/bin/python tests/forever/test_forever_names.py             # surnames, 5/5
@@ -33,14 +33,9 @@ luaenv/bin/python tests/forever/test_forever_demos.py             # no TBC in de
 ```
 
 - ⚠️ Never set `DZ_NATIVE_CACHE` under `/tmp`: it grew to 3.1 GB in one run.
-- Two UI-audit suites load Segoe UI from a Windows path; substitute Noto Sans (card "Make the tests Linux-native").
-- Known upstream failures at e21d5a9 (not Linux): `boot-ui/test_changelog`, `boot-ui/test_boot`, two Azeromon suites,
-  `games/test_naxx`, 3 cases of `sync/test_mixed_versions` (missing private tag `release-1.4.0`), `test_testmap`
-  (gitignored `Core/DevPlan.lua` listed in the TOC).
-
-- Baseline 2026-11-08 (after PR #9): `run_all --all` = 307 suites, 17 failed, all the known ones above plus the
-  `events` UI-QA suites (Segoe UI font) and the `patch/` suites under forking (run them with `DZ_FORK=0`: 2 left).
-  More than that is a regression. Testing on Forever data: [[Testing with Forever Data]].
+- `run_all.py`'s first argument is the output folder (under `tf_e/`), the rest are path filters: `run_all.py patch/
+  --all` runs every suite unforked into `tf_e/patch/`, which can fill RAM. Earlier baselines: [[Changelog]].
+  Testing on Forever data: [[Testing with Forever Data]].
 - Baseline 2026-11-15 (0.2.6): `run_all --all` = 327 suites, **0 failed** on Linux. The UI-audit suites need
   Liberation Sans or Noto Sans installed (or `DZ_PROXY_FONT`); any failure now is a regression.
 

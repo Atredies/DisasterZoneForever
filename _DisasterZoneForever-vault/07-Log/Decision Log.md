@@ -19,6 +19,12 @@ updated: 2026-11-22
 | 2026-11-09 | Secret cooldowns / speeds: keep the last plain value seen instead of erroring | A frozen timer is better than a Lua error; verify in game |
 | 2026-11-09 | Distribution for go-live: a zip on this repo's GitHub Releases page | Simplest path while in-game updates stay off |
 | 2026-11-09 | Version numbering restarts for Forever: 0.x.x before go-live, starting at 0.1.0; go-live is 1.0.0 | 0.x.x marks builds before go-live |
+| 2026-11-09 | Launch zip = DisasterZone + all game packs (Bingo, Azeromon, Hold the Line, Chess); no Bridge | Bridge needs the launcher and the Discord bot |
+| 2026-11-09 | Officer ranks: the GM picks them in Settings (synced, GM-owned); default ranks 0-1 | Replaces the hard-coded rank <= 1 |
+| 2026-11-09 | GM rules move to their own GM-only record; relayed raid plans only from writer / planner | Closes forging by officers and members; trade-off: members need the GM / a planner online once |
+| 2026-11-09 | Release zips ship with in-game updates off (empty PatchKey); upstream keys always refused | No keys of our own yet; upstream could otherwise sign code for our guild |
+| 2026-11-09 | Soft reserves: each copy of a duplicate drop uses up one reservation | Fixes the original's duplicate-drop bug |
+| 2026-11-09 | Loot log: another council member's entry of a loot line within 120 s is the same line; the same recorder's second entry is a second item; a council award hides one loot line (its hand-out), not all of them for 6 h | Two copies won by one player showed as one (original 1.5.5 / 1.6.0). The old rule assumed one client could log one hand-out twice, which it cannot |
 | 2026-11-10 | Skip publishing 0.2.1; publish 0.2.2 from `main` instead (0.2.1's fixes + recruitment fixes + a visible "couldn't take X's list" notice) | 0.2.1's zip predates PRs #61/#62; one update for the guild instead of two |
 | 2026-11-10 | Attunements are a feature on Forever (own card), not a TBC leftover to drop | Onyxia needs the Drakefire Amulet; the old hint only checked my own quest |
 | 2026-11-10 | Player zips go out as full releases marked Latest (0.2.0 switched from pre-release); the README links `/releases/latest` and keeps the rest of the docs in the vault | Guildmates get one link that never goes stale; the README stays short |
@@ -26,12 +32,6 @@ updated: 2026-11-22
 | 2026-11-10 | Recruitment message: strip raid icons from channel posts, keep them for Say / Yell | Forever's server flags channel lines so clients don't draw icons; they showed as "{rt1}" |
 | 2026-11-12 | In-game updates on from 0.2.3: the project's own update key ships in `Core/PatchKey.lua`; members install later versions with `/dz update` | 0.2.3 is the last zip members need; later code changes travel in game, signed, and only this key's updates are taken |
 | 2026-11-12 | Forever bots name the season, not TBC's phases (`/bis`: Pre-raid + Season 1) | Forever has one season so far; the addon says Season |
-| 2026-11-09 | Launch zip = DisasterZone + all game packs (Bingo, Azeromon, Hold the Line, Chess); no Bridge | Bridge needs the launcher and the Discord bot |
-| 2026-11-09 | Officer ranks: the GM picks them in Settings (synced, GM-owned); default ranks 0-1 | Replaces the hard-coded rank <= 1 |
-| 2026-11-09 | GM rules move to their own GM-only record; relayed raid plans only from writer / planner | Closes forging by officers and members; trade-off: members need the GM / a planner online once |
-| 2026-11-09 | Release zips ship with in-game updates off (empty PatchKey); upstream keys always refused | No keys of our own yet; upstream could otherwise sign code for our guild |
-| 2026-11-09 | Soft reserves: each copy of a duplicate drop uses up one reservation | Fixes the original's duplicate-drop bug |
-| 2026-11-09 | Loot log: another council member's entry of a loot line within 120 s is the same line; the same recorder's second entry is a second item; a council award hides one loot line (its hand-out), not all of them for 6 h | Two copies won by one player showed as one (original 1.5.5 / 1.6.0). The old rule assumed one client could log one hand-out twice, which it cannot |
 | 2026-11-12 | State-machine fixes keep every wire message as it was; receivers get stricter instead (Reserves holder, chess CHL / CHG) | Guild members update at different times: an old sender's legit traffic must still match the new rules, so only forged traffic is lost |
 | 2026-11-12 | Invite & sort derives "raid still on" from the plan on every pump (`RaidPlan:RaidStatus`), not from writers calling Stop | Covers remote cancels / deletes and any future writer; unknown (no guild key yet after a /reload) is not "gone" |
 | 2026-11-12 | Chess CHL: a player can concede, not claim (sender's loss or a draw only) | Both clients report every finished game, so the loser's report carries it; one line, no extra state |

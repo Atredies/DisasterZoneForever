@@ -1,10 +1,11 @@
 ---
 title: "Discord: requests to join a locked raid"
 tags: [task]
-status: "1 - In progress"
+status: "5 - Done"
 priority: p3
 effort: S
-updated: 2026-11-15
+completed: 2026-11-16
+updated: 2026-12-08
 ---
 
 # Discord: requests to join a locked raid
@@ -39,4 +40,9 @@ If requests: pass `request = true` in `SignUpFor`'s `opts`, and flip the lock ro
   paths (and a refusal on both for a private raid). Ships in 0.2.6.
 - Bot: `launcher/server/src/signup.rs` answers "asked to join ... locked to its teams and invited players: if you are
   not one of them, the raid leader accepts the request first" for a locked raid (the snapshot has no team members, so
-  it says both). `cargo test` green. Left: deploy the bot.
+  it says both). `cargo test` green.
+
+## Done 2026-11-16
+
+The bot with the "asked to join" reply was deployed on 2026-11-16 (built from `2939c1f5`, which includes
+`090ec019`).
