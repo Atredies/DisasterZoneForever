@@ -27,7 +27,7 @@ flowchart LR
 > 1. `dev/probe/install.sh`; play boss pulls; log out; `python3 dev/probe/read_probe.py`.
 > 2. `python3 dev/probe/mock_facts.py` (newest run) rewrites `forever_facts.lua`.
 > 3. `python3 dev/probe/export_replay.py dev/probe/results/RUN.json dev/tests/forever/fixtures/NAME.json --name "..."`.
-> 4. `luaenv/bin/python tests/forever/test_forever_profile.py`, `test_deadmines_replay.py` (or `tf_e/run_all.py --all` with `tests/forever/`). Commit all but `dev/probe/results/`.
+> 4. `luaenv/bin/python tests/forever/test_forever_profile.py`, `test_deadmines_replay.py` (or `tf_e/run_all.py --all` with `tests/forever/`). Commit `forever_facts.lua` and the fixture; the probe dumps in `dev/probe/results/` are not kept.
 
 ## The Forever profile (`Client(w, name, forever=True)`)
 
