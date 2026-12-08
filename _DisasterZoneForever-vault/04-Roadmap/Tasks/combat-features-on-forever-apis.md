@@ -1,10 +1,10 @@
 ---
 title: "Combat features on Forever APIs"
 tags: [task]
-status: 1 - In progress
+status: 2 - Next up
 priority: p2
 effort: L
-updated: 2026-11-09
+updated: 2026-12-08
 ---
 
 # Combat features on Forever APIs
@@ -38,3 +38,5 @@ unit inside an instance must check `Compat.IsSecret` first. The mock can't raise
 
 The paladin / warrior swing timers take swings from `C_SwingTimer`'s `PLAYER_SWING` on Forever (PR #37); UNVERIFIED
 that it reaches an addon. Council Bingo polls deaths from the group instead of the combat log (PR #36).
+
+Moved to Next up 2026-12-08 (owner, raid week): no work on it since 2026-11-09.
