@@ -22,7 +22,7 @@ flowchart LR
 
 > [!info]- Steps
 > - `/dz raiddata` per raid seen, e.g. `NEW { key = "?", name = "Molten Core", short = "?", size = 40, level = 60, instanceID = 409, bosses = 1 },`; bosses pulled (encounter id, name); finder activities (`[Raids]` / `[Dungeons]`).
-> - `(not in the list)`: missing raid. 2026-11-09: Upper Blackrock Spire `[Dungeons]`, 10 players, map 229 (ignore).
+> - `(not in the list)`: missing from the file, raid category only (dungeons are not flagged). 2026-11-09: Upper Blackrock Spire `[Dungeons]`, 10 players, map 229 (ignore).
 > - `-- (in the list: set its instanceID)`: copy into `instanceID` (`nil`).
 > - Paste into `raids` in `Data/ForeverRaids.lua` (lower-case `key`, `short` name); run `luaenv/bin/python tests/forever/test_forever_raids.py` (update expected list).
 

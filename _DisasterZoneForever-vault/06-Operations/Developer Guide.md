@@ -101,7 +101,7 @@ Set both variables per shell. Never `DZ_NATIVE_CACHE` at `/tmp` (GBs).
 4. New Lua file: `tools/release.py guards add` (line-1 guard).
 5. PR, merge to `main` after checks; update the vault (changelog, decisions, board, code map).
 
-**Mock fidelity:** fix the mock first, then the addon. Check APIs against Gethe `wow-ui-source` (branch `forever`) or the real client.
+**Mock fidelity:** when the real client disagrees with the mock, fix the mock first, then the addon. Check APIs against Gethe `wow-ui-source` (branch `forever`) or the real client.
 
 ## Releasing
 

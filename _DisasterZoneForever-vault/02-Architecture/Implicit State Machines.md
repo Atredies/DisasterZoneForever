@@ -81,6 +81,7 @@ stateDiagram-v2
     hosting --> watching: HandOver 617
     watching --> hosting: CheckTakeover 1406, after silence
     watching --> watching: OnState, newer state
+    hosting --> watching: OnState, another host's newer state (StateNewer)
     hosting --> forgotten: 10 minutes after the end
     watching --> forgotten
 ```
