@@ -7,7 +7,7 @@ updated: 2026-11-11
 
 > [!summary] In 30 seconds
 > **First real test with guildmates, about an hour.** Release: https://github.com/Atredies/DisasterZoneForever/releases/tag/v0.2.0
-> - Prepare (checklists), run the 12 session rows, report problems live, then the GM wraps up.
+> - Prepare (checklists), run session rows 1-12 (12 optional), report problems live, then the GM wraps up.
 
 | Role | Who |
 |---|---|
