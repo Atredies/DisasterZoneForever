@@ -33,8 +33,8 @@ luaenv/bin/python tests/forever/test_forever_demos.py             # no TBC in de
 ```
 
 - ⚠️ Never set `DZ_NATIVE_CACHE` under `/tmp`: it grew to 3.1 GB in one run.
-- `run_all.py`'s first argument is the output folder (under `tf_e/`), the rest are path filters: `run_all.py patch/
-  --all` runs every suite unforked into `tf_e/patch/`, which can fill RAM. Earlier baselines: [[Changelog]].
+- `run_all.py`'s first argument is the output folder (under `tf_e/`), the rest are path filters: `DZ_FORK=0
+  run_all.py patch/ --all` runs every suite unforked into `tf_e/patch/`, which can fill RAM. Earlier baselines: [[Changelog]].
   Testing on Forever data: [[Testing with Forever Data]].
 - Baseline 2026-11-15 (0.2.6): `run_all --all` = 327 suites, **0 failed** on Linux. The UI-audit suites need
   Liberation Sans or Noto Sans installed (or `DZ_PROXY_FONT`); any failure now is a regression.
