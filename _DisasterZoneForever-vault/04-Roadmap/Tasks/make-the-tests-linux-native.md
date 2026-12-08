@@ -1,10 +1,10 @@
 ---
 title: "Make the tests Linux-native"
 tags: [task]
-status: 3 - To do
+status: 2 - Next up
 priority: p2
 effort: M
-updated: 2026-11-15
+updated: 2026-12-08
 ---
 
 # Make the tests Linux-native
@@ -21,3 +21,5 @@ Remove the Windows assumptions found in the deep dive (`luaenv/Scripts/python.ex
 (`tools/ui_audit.py`, or `DZ_PROXY_FONT`), `test_mixed_versions` uses the "Release 1.4.0" commit when the tag is
 missing, the time-of-day Azeromon cases pin noon. Left: the `luaenv/Scripts/python.exe` symlink and a GitHub Actions
 workflow.
+
+Moved to Next up 2026-12-08: partly done (above), only those two items are left.

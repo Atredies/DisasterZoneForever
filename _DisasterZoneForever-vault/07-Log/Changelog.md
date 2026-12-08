@@ -1,11 +1,24 @@
 ---
 tags: [log]
-updated: 2026-11-22
+updated: 2026-12-08
 ---
 
 # Changelog
 
 Newest first.
+
+## 2026-12-08 - Vault cleanup: docs audit fixes
+
+From the 2026-12-08 docs audit of this vault (docs only, no code changes):
+- Test command: the patch suites run with `DZ_FORK=0 luaenv/bin/python tf_e/run_all.py patch tests/patch/ --all`
+  ([[Linux Dev Setup]], [[Developer Guide]]). `run_all.py`'s first argument is the output folder, so the old
+  `run_all.py patch/ --all` ran every suite unforked. Checked with `--dry-run`: 12 runs vs 329.
+- [[Linux Dev Setup]]: the 2026-11-08 known-failure list is gone (history in this changelog), only the 0-failed
+  baseline stays; [[Developer Guide]] "Tests today" points at it and has today's suite counts.
+- Cards: [[discord-requests-to-join-a-locked-raid]] done (bot deployed 2026-11-16);
+  [[raid-times-busy-days-and-bingo-cards]] "out to the guild" ticked (0.2.6); [[probe-round-2-group-and-raid]] lists
+  what round 2 answered; [[make-the-tests-linux-native]] to Next up; new [[probe-reader-titles-each-round]].
+- [[Code Map]]: files changed 2026-11-15 to 11-22 added. [[Decision Log]]: rows sorted by date.
 
 ## 2026-11-22 - Forever hides the realm: keys keep the guild's realm
 

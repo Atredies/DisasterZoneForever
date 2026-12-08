@@ -1,6 +1,6 @@
 ---
 tags: [operations, dev]
-updated: 2026-11-11
+updated: 2026-12-08
 ---
 
 # Developer Guide
@@ -76,7 +76,7 @@ Run from `dev/`, with the variables above set:
 | Test suites (only what your change can affect) | `luaenv/bin/python tf_e/run_all.py` |
 | What that would run, and why | `luaenv/bin/python tf_e/run_all.py --dry-run` |
 | Every suite, no skipping | `luaenv/bin/python tf_e/run_all.py --all -j 12` |
-| Patch suites (they cannot fork) | `DZ_FORK=0 luaenv/bin/python tf_e/run_all.py patch/ --all` |
+| Patch suites (they cannot fork) | `DZ_FORK=0 luaenv/bin/python tf_e/run_all.py patch tests/patch/ --all` (first argument = output folder) |
 | Fail fast while fixing | `luaenv/bin/python tf_e/run_all.py -x` |
 | One suite | `luaenv/bin/python tests/forever/test_forever_raids.py` (add `-k name` for matching cases) |
 | The Forever suites | `luaenv/bin/python tests/forever/test_<name>.py` (profile, Deadmines replay, names, professions, raids, keys, secrets, content) |
@@ -89,9 +89,9 @@ Data.md` for how the profile and the replays come from real client sessions.
 
 ### Tests today
 
-- `dev/tests/` holds 288 suite files in 69 areas; 8 of them, in `tests/forever/`, run against the Forever profile.
-- `run_all --all` runs 306 suites (the longest are split into shards). 17 fail; all 17 are known upstream or
-  environment failures, listed in the Linux Dev Setup note. More than that is a regression.
+- `dev/tests/` holds 311 suite files in 71 areas (2026-12-08); 23 of them, in `tests/forever/`, run against the
+  Forever profile. The longest suites are split into shards.
+- The current baseline (run count, failures) is kept in one place: [[Linux Dev Setup]].
 - Most upstream suites still use TBC data as their fixtures (`dev/fixtures/tbc/`): they test the engines (council,
   BiS, raid plans), not the content.
 

@@ -1,6 +1,6 @@
 ---
 tags: [code-map]
-updated: 2026-11-12
+updated: 2026-12-08
 ---
 
 # Code Map
@@ -34,7 +34,7 @@ Same layout as upstream (see [[Developer Guide]] > Layout and the deep-dive repo
 | `dev/generators/gen_forever_data.py`, `forever_names.py`, `gen_forever_gems.py`, `data/forever_items.json`, `data/forever_dungeon_loot_extra.json` | Forever data generators, the Wowhead name / existence cache, the hand-gathered new-dungeon loot | new |
 | `addon/DisasterZone_Illidan` | deleted 2026-11-09 | gone |
 | `dev/tests/forever/` | Forever profile, names (surnames), content (`test_forever_content.py`), secret values (`test_forever_secrets.py`), quick fixes, packs, class tools, demos, API shims, TBC text, combat secrets and Deadmines replay suites (`fixtures/` from `dev/probe/export_replay.py`) | new |
-| `addon/DisasterZone/Core/Util.lua` | `Util.SetPropagateKeys` (protected in combat; 38 calls in 16 UI files use it); `Util.UnitNameRealm` / `UsesSurnames`: unit -> name key with Forever surnames; used by DungeonRuns, EventLive, BossLearn, BiSExport, EventTracker, LookTanks, RaidPlanUI | changed |
+| `addon/DisasterZone/Core/Util.lua` | `Util.HIDDEN_REALM` (the guild's home realm stands in since Forever hides the realm, build 71037), `Util.Whisper` (opens a whisper with the whole "First Last-Realm" name), `Util.DOWNLOAD_URL` (`/dz download`, `/dz link`, Settings > About); `Util.SetPropagateKeys` (protected in combat; 38 calls in 16 UI files use it); `Util.UnitNameRealm` / `UsesSurnames`: unit -> name key with Forever surnames; used by DungeonRuns, EventLive, BossLearn, BiSExport, EventTracker, LookTanks, RaidPlanUI | changed |
 | `dev/tools/check.py` | knows `RegionalUniqueNamesEnabled`, `TRADE_SKILL_LIST_UPDATE`, `TRADE_SKILL_DATA_SOURCE_CHANGED` (Forever) | changed |
 | `addon/DisasterZone/Core/Professions.lua` | recipes from `C_TradeSkillUI` when the old trade-skill functions are gone; no Jewelcrafting on Forever | changed |
 | `addon/DisasterZone/Core/Constants.lua` | `FOREVER_HIDDEN` pages; `PHASE_WORD` / `PHASE_LETTER` (Season / S); phases: Forever shows Pre-raid + P1 (`MAX_PHASE = 1`), `WIRE_MAX_PHASE = 5` for stored / received lists (`Core/Store.lua`) | changed |
@@ -58,3 +58,8 @@ Same layout as upstream (see [[Developer Guide]] > Layout and the deep-dive repo
 | `addon/DisasterZone/Core/Reserves.lua`, `Core/GroupRules.lua` | the list holder counts only while no authority is known and they are a candidate (`GroupRules:IsCandidate`) | changed |
 | `addon/DisasterZone_Chess/Chess.lua` | CHL concede-only, CHG results only in the receiver's favour or on its own draw offer | changed |
 | `dev/tests/raidplan/test_raidplan_signup_paths.py` | both sign-up paths through one table of rules | new |
+| `addon/DisasterZone/Core/Guild.lua` | `Guild:GetGuildKey` from the guild's realm (GetGuildInfo's 4th return): members of every connected realm share one guild key | changed |
+| `addon/DisasterZone/Core/RecruitMessage.lua` | the shared recruitment message, a message per place, text markers where icons are not drawn; `IsAboutGuild` (only whispers about the guild add the sender) | changed |
+| `addon/DisasterZone/Core/Recruit.lua`, `UI/Popup.lua` | `Recruit:InviteMacro` (a secure `/ginvite` button: Forever blocks `C_GuildInfo.Invite`), `Popup:PlaceMacro` lays it over the dialog's button | changed |
+| `dev/tools/release.py` | `update-zip`: the newest in-game update as a zip on GitHub (0.2.3 zip + the update's files) | changed |
+| `dev/tests/forever/test_connected_realms.py`, `test_forever_hidden_realm.py`, `dev/tests/boot-ui/test_download_link.py` | connected-realm guild key, the hidden realm, the download link | new |
