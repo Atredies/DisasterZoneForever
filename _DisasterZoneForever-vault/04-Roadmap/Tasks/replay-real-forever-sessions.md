@@ -1,10 +1,10 @@
 ---
 title: "Replay real Forever sessions in the tests"
 tags: [task]
-status: 1 - In progress
+status: 2 - Next up
 priority: p1
 effort: M
-updated: 2026-11-08
+updated: 2026-12-08
 ---
 
 # Replay real Forever sessions in the tests
@@ -23,3 +23,5 @@ Forever mock clients.
 - Loot rolls from the recording (`loot-roll` events are in the fixture; replay ignores them for now).
 - A raid session once probe round 2 has run with a group (roster secrets, master loot), then replay it.
 - Run the ported raid-leader features (sign-ups, attendance, council) through the replay as they land.
+
+Moved to Next up 2026-12-08 (owner, raid week): no work on it since 2026-11-08.

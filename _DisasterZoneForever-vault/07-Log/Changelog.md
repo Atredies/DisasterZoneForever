@@ -18,6 +18,8 @@ From the 2026-12-08 docs audit of this vault (docs only, no code changes):
 - Cards: [[discord-requests-to-join-a-locked-raid]] done (bot deployed 2026-11-16);
   [[raid-times-busy-days-and-bingo-cards]] "out to the guild" ticked (0.2.6); [[probe-round-2-group-and-raid]] lists
   what round 2 answered; [[make-the-tests-linux-native]] to Next up; new [[probe-reader-titles-each-round]].
+- Raid week (owner): [[combat-features-on-forever-apis]] and [[replay-real-forever-sessions]] to Next up;
+  [[forever-content-data]] stays In progress (raid loot from 2026-12-09).
 - [[Code Map]]: files changed 2026-11-15 to 11-22 added. [[Decision Log]]: rows sorted by date.
 
 ## 2026-11-22 - Forever hides the realm: keys keep the guild's realm
