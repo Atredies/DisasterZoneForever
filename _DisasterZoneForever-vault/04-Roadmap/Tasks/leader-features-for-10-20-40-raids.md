@@ -1,11 +1,10 @@
 ---
 title: "Leader features for 10/20/40 raids"
 tags: [task]
-status: 1 - In progress
-due: 2026-12-12
+status: 4 - Later
 priority: p1
 effort: L
-updated: 2026-11-12
+updated: 2026-12-23
 ---
 
 # Leader features for 10/20/40 raids
@@ -32,3 +31,5 @@ Not urgent, but part of this card's scope.
 ## Done when
 
 Used in a first guild raid on or after 9 Dec 2026.
+
+**2026-12-23:** parked by the owner. Moved to Later, due date (2026-12-12) removed.
